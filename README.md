@@ -1,19 +1,20 @@
 # Istle Event Store
 
-A database of events for programs with event sourcing, written in Istle. It keeps a log that grows at the end, with a history of events for each entity, such as an account or an order. A program uses it as a package; it is not part of the `istle` executable. ADR-040, ADR-043 and ADR-046 in *Istle ADRs* explain the format on disk and what the store promises.
+A database of events for programs with event sourcing, written in Istle. It keeps a log that grows at the end, with a history of events for each entity, such as an account or an order. A program uses it as a package; it is not part of the `istle` executable. ADR-040, ADR-043 and ADR-046 in [*Istle ADRs*](https://github.com/mbdamiate/istle/blob/main/docs/adrs.md) explain the format on disk and what the store promises.
 
-A block of code followed at once by its output is an example that runs in `make test`, alone, in an empty directory.
+A block of code followed at once by its output is an example that the CI of Istle runs, alone, in an empty directory.
 
 ## Start
 
-The store is a package (*Istle Reference*, Projects and packages). The `project.ist` of the program says where the directory `packages/event-store/` of the repository of Istle is:
+The store is a package ([*Istle Reference*](https://github.com/mbdamiate/istle/blob/main/docs/reference.md), Projects and packages). The `project.ist` of the program says which version it uses:
 
 ```lisp
 (table :name "accounts"
-       :packages (table "event-store" (table :directory "../istle/packages/event-store")))
+       :packages (table "event-store" (table :repository "https://github.com/mbdamiate/istle-event-store"
+                                             :version "0.1.0")))
 ```
 
-Then a file of the program brings in the names that it needs:
+`istle packages fetch` gets the package, and then a file of the program brings in the names that it needs:
 
 ```lisp
 (use json)
@@ -293,7 +294,7 @@ A store is a directory with the log, split into files called segments:
 
 Only the last segment receives events. Once it has 16 MB, the next event opens another one. The others never change again until they are deleted, and each has an index. Copy the directory as a backup only while no program has the store open. The indexes can be left out: the store makes again any that is missing or damaged. The file `start` cannot: without it, or with it damaged, a store with deleted events gives `:damaged-log`.
 
-When it opens, the store reads the indexes and the last segment. A million of small events takes about 0.6 seconds, and *Istle Benchmarks* has the measurements. What it keeps in memory for the closed segments grows with the histories in each one, not with their events.
+When it opens, the store reads the indexes and the last segment. A million of small events takes about 0.6 seconds, and [*Istle Benchmarks*](https://github.com/mbdamiate/istle/blob/main/docs/benchmarks.md) has the measurements. What it keeps in memory for the closed segments grows with the histories in each one, not with their events.
 
 If the end of the last segment was cut short or damaged, as a loss of power leaves it, opening the store cuts off the last record. The store promises to keep every event that `append-events` confirmed, but a disk that damages the last record later cannot be told from a write that never ended.
 
@@ -325,4 +326,14 @@ The first version of the module, from before the log had segments, knows only th
 
 ## What it does not have
 
-One program uses a store at a time, on one machine. *Istle Ideas* keeps what may come later: projections and snapshots that the store manages, deleting a single history, followers on other machines and Raft.
+One program uses a store at a time, on one machine. [*Istle Ideas*](https://github.com/mbdamiate/istle/blob/main/docs/ideas.md) keeps what may come later: projections and snapshots that the store manages, deleting a single history, followers on other machines and Raft.
+
+## Tests
+
+```sh
+istle test
+```
+
+One of the tests starts a second program, with the `istle` that the variable `ISTLE` names, or the one in the `PATH`.
+
+The CI of [Istle](https://github.com/mbdamiate/istle) also runs these tests, and the examples of this document, with the version of the language under development. The numbers of ADRs in the comments of the code are those of [*Istle ADRs*](https://github.com/mbdamiate/istle/blob/main/docs/adrs.md).

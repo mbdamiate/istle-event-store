@@ -1,0 +1,46 @@
+; A second program cannot open a store, until the first one ends without closing it (ADR-040). It
+; runs in the istle that the variable ISTLE names.
+(use sequences)
+(use system)
+(use text)
+(use "event-store" open-store close-store read-events)
+(use "test-helpers" with-path texts kind)
+
+(define istle (or (system/environment-variable "ISTLE") "istle"))
+
+; Reads this many lines, which can come in pieces.
+(define read-lines
+  (function (count stream)
+    (loop (received (buffer))
+      (let (lines (text/split (string received) "\n"))
+        (if (> (length lines) count)
+          (sequences/take count lines)
+          (again (buffer received (try (read stream)))))))))
+
+(define begin
+  (function (path)
+    (try (system/start-process istle [(source-path "second-program.ist") path]))))
+(define finish
+  (function (program)
+    (do (try (close (get program :input))) (system/wait-process (get program :process)))))
+
+(test "only one program at a time has a store open"
+  (with-path
+    (function (path)
+      (let (store (try (open-store path))
+            second (begin path))
+        (assert (= (read-lines 1 (get second :output)) [":already-locked"]))
+        (assert (= (finish second) 0))
+        (try (close-store store))))))
+
+(test "a program that is killed leaves its events, and the store for the others"
+  (with-path
+    (function (path)
+      (let (second (begin path))
+        (assert (= (read-lines 2 (get second :output)) [":no-error" "1"]))
+        (assert (= (kind (open-store path)) :already-locked))
+        (try (system/stop-process (get second :process) :force))
+        (assert (= (system/wait-process (get second :process)) 137))
+        (let (store (try (open-store path)))
+          (assert (= (texts (read-events store 0 10)) ["from the child"]))
+          (try (close-store store)))))))

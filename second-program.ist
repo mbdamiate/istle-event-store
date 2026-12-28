@@ -1,0 +1,16 @@
+; What two-programs-test.ist starts: it opens the store of its argument, and writes an event if it can.
+(use standard-streams print)
+(use "event-store" open-store append-events)
+
+; The store has a global name, so that it stays open while the program waits: a file closes when
+; nothing refers to it anymore.
+(define store (open-store (first program-arguments)))
+
+; Says what happened, and waits for its input to end. It never closes the store.
+(if (error? store)
+  (print (get (error-data store) :kind))
+  (do
+    (print :no-error)
+    (print
+      (append-events store "ada" :any [(table :type "noted" :data (buffer "from the child"))]))))
+(read standard-streams/input)
