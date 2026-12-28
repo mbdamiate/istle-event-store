@@ -1,1 +1,1 @@
-(table :name "event-store")
+(table :name "event-store" :istle "0.1.0")

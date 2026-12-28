@@ -11,7 +11,7 @@ The store is a package ([*Istle Reference*](https://github.com/mbdamiate/istle/b
 ```lisp
 (table :name "accounts"
        :packages (table "event-store" (table :repository "https://github.com/mbdamiate/istle-event-store"
-                                             :version "0.1.0")))
+                                             :version "0.1.1")))
 ```
 
 `istle packages fetch` gets the package, and then a file of the program brings in the names that it needs:
@@ -336,4 +336,4 @@ istle test
 
 One of the tests starts a second program, with the `istle` that the variable `ISTLE` names, or the one in the `PATH`.
 
-The CI of [Istle](https://github.com/mbdamiate/istle) also runs these tests, and the examples of this document, with the version of the language under development. The numbers of ADRs in the comments of the code are those of [*Istle ADRs*](https://github.com/mbdamiate/istle/blob/main/docs/adrs.md).
+The package needs Istle 0.1.0 or later, and its CI runs these tests with that version. The CI of [Istle](https://github.com/mbdamiate/istle) also runs them, and the examples of this document, with the version of the language under development. The numbers of ADRs in the comments of the code are those of [*Istle ADRs*](https://github.com/mbdamiate/istle/blob/main/docs/adrs.md).
